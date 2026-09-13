@@ -1,91 +1,33 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>번호 뽑기</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>세계 지리 퀴즈</title>
 <style>
-  body {
-    margin: 0;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 24px;
-    background: #f4f4f8;
-    font-family: -apple-system, "Malgun Gothic", sans-serif;
-  }
-  h1 {
-    font-size: 22px;
-    color: #333;
-  }
-  .balls {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    justify-content: center;
-    max-width: 360px;
-  }
-  .ball {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    font-size: 18px;
-    color: #fff;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-  }
-  button {
-    padding: 12px 28px;
-    font-size: 16px;
-    border: none;
-    border-radius: 8px;
-    background: #4a6cf7;
-    color: #fff;
-    cursor: pointer;
-  }
-  button:active {
-    background: #3a56d4;
-  }
+*{box-sizing:border-box}body{margin:0;font-family:Arial,'Malgun Gothic',sans-serif;background:#eef6ff;color:#17324d;display:flex;justify-content:center;min-height:100vh}.app{width:min(760px,94vw);margin:28px auto;background:white;border-radius:24px;padding:28px;box-shadow:0 10px 30px #0001}.title{text-align:center;font-size:32px;font-weight:800;margin-bottom:8px}.sub{text-align:center;color:#55708a;margin-bottom:24px}.bar{display:flex;justify-content:space-between;font-weight:700;margin-bottom:14px}.question{font-size:24px;font-weight:800;line-height:1.45;margin:20px 0}.choices{display:grid;gap:12px}.choice{border:2px solid #cbdbea;background:#f8fbff;border-radius:16px;padding:16px;font-size:19px;font-weight:700;cursor:pointer;text-align:left}.choice:hover{background:#edf6ff}.choice:disabled{cursor:default}.correct{background:#e5f7e9!important;border-color:#48a868!important}.wrong{background:#fff0f0!important;border-color:#df6464!important}.feedback{min-height:30px;margin:16px 0;font-weight:800;text-align:center}.next{width:100%;border:0;border-radius:16px;padding:16px;background:#276fbf;color:white;font-size:19px;font-weight:800;cursor:pointer}.result{text-align:center}.score{font-size:42px;font-weight:900;margin:20px}.restart{border:0;border-radius:16px;padding:15px 28px;background:#17324d;color:white;font-size:18px;font-weight:800;cursor:pointer}@media(max-width:520px){.app{padding:20px}.title{font-size:27px}.question{font-size:21px}.choice{font-size:17px}}
 </style>
 </head>
 <body>
-  <h1>🎱 번호 뽑기 (1~45 중 6개)</h1>
-  <div class="balls" id="balls"></div>
-  <button onclick="draw()">번호 뽑기</button>
-
-  <script>
-    const colors = ['#fbc400', '#69c8f2', '#ff7272', '#aaaaaa', '#b0d840'];
-
-    function colorFor(n) {
-      if (n <= 10) return colors[0];
-      if (n <= 20) return colors[1];
-      if (n <= 30) return colors[2];
-      if (n <= 40) return colors[3];
-      return colors[4];
-    }
-
-    function draw() {
-      const numbers = new Set();
-      while (numbers.size < 6) {
-        numbers.add(Math.floor(Math.random() * 45) + 1);
-      }
-      const sorted = [...numbers].sort((a, b) => a - b);
-
-      const container = document.getElementById('balls');
-      container.innerHTML = '';
-      sorted.forEach(n => {
-        const ball = document.createElement('div');
-        ball.className = 'ball';
-        ball.textContent = n;
-        ball.style.background = colorFor(n);
-        container.appendChild(ball);
-      });
-    }
-  </script>
+<main class="app" id="app"></main>
+<script>
+const quiz=[
+ {q:'세계에서 가장 넓은 대륙은 어디일까요?',o:['아시아','아프리카','유럽','오세아니아'],a:0},
+ {q:'사막 지역에서 비가 적게 오는 가장 큰 이유는 무엇일까요?',o:['강수량이 적기 때문','눈이 많이 내리기 때문','강이 너무 많기 때문','바다가 가까이 있기 때문'],a:0},
+ {q:'열대 지역에서 주로 나타나는 기후는 무엇일까요?',o:['일 년 내내 덥고 비가 많이 오는 기후','일 년 내내 매우 추운 기후','비가 거의 오지 않는 기후','겨울에만 더운 기후'],a:0},
+ {q:'고산 지역의 사람들은 기후에 맞게 어떤 생활 모습을 보일 수 있을까요?',o:['추위에 알맞은 옷을 입는다','항상 수영을 한다','매일 사막에서 생활한다','눈이 와도 반팔만 입는다'],a:0},
+ {q:'세계 여러 지역의 생활 모습이 서로 다른 까닭으로 알맞은 것은?',o:['자연환경과 기후 등이 다르기 때문','모든 지역의 기후가 같기 때문','모든 지역의 지형이 같기 때문','사람들이 모두 같은 일을 하기 때문'],a:0}
+];
+let n=0,score=0,answered=false;
+function render(){
+ const app=document.getElementById('app');
+ if(n>=quiz.length){app.innerHTML=`<section class="result"><div class="title">🎉 퀴즈 완료!</div><p class="sub">세계 여러 지역의 지형과 기후를 살펴보았어요.</p><div class="score">${score} / ${quiz.length}</div><p>${score===quiz.length?'모든 문제를 맞혔어요! 정말 잘했어요!':'다시 도전해서 점수를 높여 보세요!'}</p><button class="restart" onclick="restart()">다시 하기</button></section>`;return}
+ const x=quiz[n];app.innerHTML=`<div class="title">🌍 세계 지리 퀴즈</div><div class="sub">초등학교 6학년 사회 학습 게임</div><div class="bar"><span>${n+1} / ${quiz.length} 문제</span><span>점수 ${score}</span></div><div class="question">${x.q}</div><div class="choices">${x.o.map((v,i)=>`<button class="choice" onclick="answer(${i})">${i+1}. ${v}</button>`).join('')}</div><div class="feedback" id="feedback"></div><button class="next" id="next" onclick="next()" disabled>${n===quiz.length-1?'결과 보기':'다음 문제'}</button>`;
+}
+function answer(i){if(answered)return;answered=true;const x=quiz[n];document.querySelectorAll('.choice').forEach((b,k)=>{b.disabled=true;if(k===x.a)b.classList.add('correct');if(k===i&&i!==x.a)b.classList.add('wrong')});const f=document.getElementById('feedback');if(i===x.a){score++;f.textContent='정답이에요! 👍';}else f.textContent='아쉬워요. 초록색 답이 정답이에요.';document.getElementById('next').disabled=false;document.querySelector('.bar span:last-child').textContent='점수 '+score;}
+function next(){if(!answered)return;n++;answered=false;render()}
+function restart(){n=0;score=0;answered=false;render()}
+render();
+</script>
 </body>
 </html>
