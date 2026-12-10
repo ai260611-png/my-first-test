@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>역사 러너 - 위대한 인물을 찾아라!</title>
+<style>
+:root{--ink:#20305c;--pink:#ff5d9e;--blue:#39b8ff;--yellow:#ffd84d}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#8de9ff,#b8f5d0 55%,#fff0a8);font-family:system-ui,"Malgun Gothic",sans-serif;color:var(--ink);min-height:100vh;display:grid;place-items:center;padding:12px}
+.game{width:min(980px,100%);background:#ffffffd9;border:4px solid white;border-radius:28px;padding:14px;box-shadow:0 16px 40px #315c8c35}
+header{text-align:center;padding:4px 8px 10px}h1{font-size:clamp(25px,5vw,42px);margin:0;font-weight:1000;letter-spacing:-1px;color:#ff4e91;text-shadow:2px 3px 0 #ffe18a}header p{margin:4px 0 0;font-weight:800;color:#55709b}
+.hud{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin:0 2px 9px}.pill{background:#fff;border:2px solid #d9edff;border-radius:999px;padding:7px 13px;font-weight:900;font-size:14px;box-shadow:0 3px 0 #dcecff}
+.question{background:linear-gradient(100deg,#6b75f5,#a15cf0);color:white;border-radius:18px;padding:11px 15px;text-align:center;box-shadow:0 5px 0 #5547c5;margin-bottom:10px}.question small{display:block;font-weight:800;opacity:.9;font-size:12px}.question strong{display:block;font-size:clamp(16px,3vw,22px);line-height:1.35;margin-top:3px}
+.stage{position:relative;overflow:hidden;border-radius:20px;border:4px solid white;background:#91e9ff;box-shadow:inset 0 0 0 2px #b9f5ff}
+canvas{display:block;width:100%;height:auto;aspect-ratio:900/480;touch-action:none}
+.controls{display:flex;justify-content:center;gap:14px;margin:10px 0 4px}.move{border:0;border-radius:16px;background:linear-gradient(#ffcf52,#ff9e39);color:#603b13;font-size:23px;font-weight:1000;width:90px;height:48px;box-shadow:0 5px 0 #d97826;cursor:pointer}.move:active{transform:translateY(3px);box-shadow:0 2px 0 #d97826}
+.help{text-align:center;font-size:13px;color:#526c8c;font-weight:800;margin:5px 0 0}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#20305c99;padding:16px}.panel{max-width:520px;width:100%;background:white;border:5px solid #ffe17b;border-radius:24px;text-align:center;padding:22px;box-shadow:0 10px 0 #d8a83b}.panel h2{font-size:clamp(25px,5vw,36px);margin:0 0 8px;color:#ff5796}.panel p{font-weight:750;line-height:1.55;margin:7px 0 16px}.start{border:0;border-radius:999px;padding:13px 28px;background:linear-gradient(90deg,#ff5998,#ff9b4b);color:white;font-size:19px;font-weight:1000;box-shadow:0 5px 0 #d94c75;cursor:pointer}
+@media(max-width:520px){body{padding:5px}.game{padding:8px;border-radius:20px}.pill{font-size:12px;padding:6px 9px}.question{padding:9px}.move{width:100px}.help{font-size:11px}}
+</style>
+</head>
+<body>
+<main class="game">
+<header><h1>🏃 역사 러너: 위대한 인물을 찾아라!</h1><p>정답 문을 통과하고 역사 용사들을 모아 보스를 물리치자!</p></header>
+<div class="hud"><span class="pill" id="round">📜 문제 0 / 10</span><span class="pill" id="crowd">👥 용사 5명</span><span class="pill" id="score">⭐ 점수 0</span></div>
+<div class="question"><small id="qnum">출발 준비!</small><strong id="qtext">역사 모험을 시작해 볼까요?</strong></div>
+<div class="stage">
+<canvas id="game" width="900" height="480" aria-label="역사 러너 게임 화면"></canvas>
+<div class="overlay" id="overlay"><div class="panel"><h2 id="panelTitle">역사 러너 출발!</h2><p id="panelText">방향키 ← → 로 좌우 이동해요.<br>다가오는 두 문 중 정답 문을 골라 통과하세요!<br>10문제를 지나면 보스가 기다리고 있어요.</p><button class="start" id="mainBtn">게임 시작!</button></div></div>
+</div>
+<div class="controls"><button class="move" id="left">⬅ 왼쪽</button><button class="move" id="right">오른쪽 ➡</button></div>
+<p class="help">키보드 ← → 또는 아래 버튼을 눌러 이동해요. 문 앞에서 차선을 바꾸세요!</p>
+</main>
+<script>
+const questions=[
+{q:"고구려를 세운 인물은 누구일까요?",a:"주몽",b:"온조",correct:0},
+{q:"백제를 세운 인물은 누구일까요?",a:"박혁거세",b:"온조",correct:1},
+{q:"신라의 삼국 통일에 큰 역할을 한 장군은?",a:"김유신",b:"을지문덕",correct:0},
+{q:"살수대첩에서 수나라 군대를 물리친 장군은?",a:"강감찬",b:"을지문덕",correct:1},
+{q:"고려를 세운 인물은 누구일까요?",a:"왕건",b:"이성계",correct:0},
+{q:"귀주대첩에서 거란军을 크게 물리친 장군은?",a:"이순신",b:"강감찬",correct:1},
+{q:"조선을 세운 인물은 누구일까요?",a:"세종대왕",b:"이성계",correct:1},
+{q:"훈민정음을 창제한 조선의 왕은?",a:"세종대왕",b:"정조",correct:0},
+{q:"임진왜란 때 거북선을 활용해 활약한 장군은?",a:"권율",b:"이순신",correct:1},
+{q:"목민심서 등을 쓴 조선 후기 실학자는?",a:"정약용",b:"김홍도",correct:0}
+];
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
+let state="ready",round=0,crowd=5,score=0,lane=0,gateT=0,flash=0,bossHp=0,attackT=0,last=0;
+const gateDuration=4.5;
+function updateHud(){$("round").textContent="📜 문제 "+round+" / 10";$("crowd").textContent="👥 용사 "+crowd+"명";$("score").textContent="⭐ 점수 "+score}
+function setQuestion(){if(round<10){const q=questions[round];$("qnum").textContent="QUESTION "+(round+1)+" / 10";$("qtext").textContent=q.q;}else{$("qnum").textContent="FINAL BOSS";$("qtext").textContent="모은 용사들이 힘을 합쳐 보스에게 도전한다!";}}
+function start(){state="run";round=0;crowd=5;score=0;lane=0;gateT=0;flash=0;updateHud();setQuestion();$("overlay").style.display="none";last=performance.now();requestAnimationFrame(loop)}
+function move(d){if(state==="run")lane=Math.max(-1,Math.min(1,lane+d))}
+$("left").onclick=()=>move(-1);$("right").onclick=()=>move(1);
+window.addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();move(e.key==="ArrowLeft"?-1:1)}});
+$("mainBtn").onclick=()=>{if(state==="ready"||state==="over")start();else if(state==="win"||state==="lose")start()};
+function drawBackground(t){const g=ctx.createLinearGradient(0,0,0,480);g.addColorStop(0,"#72dfff");g.addColorStop(.58,"#b6f4d5");g.addColorStop(1,"#f9e89b");ctx.fillStyle=g;ctx.fillRect(0,0,900,480);
+ctx.fillStyle="#fff5";for(let i=0;i<5;i++){let x=(i*205-(t*18)%1100+1100)%1100-80;ctx.beginPath();ctx.arc(x,65+(i%2)*28,25,0,7);ctx.arc(x+28,55+(i%2)*28,34,0,7);ctx.arc(x+62,68+(i%2)*28,23,0,7);ctx.fill()}
+ctx.fillStyle="#6acb86";ctx.beginPath();ctx.moveTo(0,205);for(let x=0;x<=900;x+=60)ctx.lineTo(x,150+Math.sin(x*.012+t*.0005)*28);ctx.lineTo(900,480);ctx.lineTo(0,480);ctx.fill();
+ctx.fillStyle="#8e795b";ctx.beginPath();ctx.moveTo(320,160);ctx.lineTo(580,160);ctx.lineTo(870,480);ctx.lineTo(30,480);ctx.closePath();ctx.fill();
+ctx.fillStyle="#b99b72";ctx.beginPath();ctx.moveTo(365,160);ctx.lineTo(535,160);ctx.lineTo(690,480);ctx.lineTo(210,480);ctx.closePath();ctx.fill();
+ctx.strokeStyle="#fff9";ctx.lineWidth=5;ctx.setLineDash([24,24]);ctx.beginPath();ctx.moveTo(450,175);ctx.lineTo(450,480);ctx.stroke();ctx.setLineDash([]);
+}
+function drawHero(x,y,s,color="#ff5b9b"){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle="#273a69";ctx.beginPath();ctx.ellipse(0,17,18,7,0,0,7);ctx.fill();ctx.strokeStyle="#26385f";ctx.lineWidth=7;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-6,8);ctx.lineTo(-10,23);ctx.moveTo(6,8);ctx.lineTo(12,22);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-13,-8,26,23,8);ctx.fill();ctx.fillStyle="#ffd4a5";ctx.beginPath();ctx.arc(0,-19,12,0,7);ctx.fill();ctx.fillStyle="#47304c";ctx.beginPath();ctx.arc(0,-23,12,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle="#27304e";ctx.beginPath();ctx.arc(4,-18,2,0,7);ctx.fill();ctx.restore()}
+function drawCrowd(){let count=Math.min(crowd,24);for(let i=count-1;i>=0;i--){let row=Math.floor(i/5),col=(i%5)-2;let x=450+col*26*(1+row*.12),y=365+row*26;drawHero(x,y,.75-row*.045,["#ff5b9b","#46b9ff","#ffc94b","#8c75ef","#4acb9b"][i%5])}}
+function drawGate(x,label,color,side){ctx.save();ctx.translate(x,0);ctx.fillStyle="#0002";ctx.fillRect(-72,175,144,245);ctx.fillStyle=color;ctx.fillRect(-68,170,136,245);ctx.fillStyle="#fff";ctx.fillRect(-78,160,156,24);ctx.fillStyle="#fff";ctx.font="bold 28px system-ui";ctx.textAlign="center";ctx.fillText(label,0,220);ctx.font="bold 18px system-ui";ctx.fillText("통과!",0,252);ctx.strokeStyle="#fff";ctx.lineWidth=8;ctx.strokeRect(-68,170,136,245);ctx.restore()}
+function drawGatePair(){let q=questions[round],z=gateT/gateDuration,scale=.25+z*.95,y=170+z*210;let xoff=170+(1-z)*180;ctx.save();ctx.translate(0,y-170);ctx.scale(scale,scale);drawGate(450-xoff,q.a,"#ef638d");drawGate(450+xoff,q.b,"#318fe5");ctx.restore();ctx.fillStyle="#fff";ctx.font="bold 18px system-ui";ctx.textAlign="center";ctx.fillText("A",450-xoff,150+z*70);ctx.fillText("B",450+xoff,150+z*70)}
+function drawBoss(){ctx.fillStyle="#302a68";ctx.fillRect(0,0,900,480);ctx.fillStyle="#5b4c9b";ctx.beginPath();ctx.arc(450,230,180,0,7);ctx.fill();ctx.fillStyle="#ffdb61";ctx.font="bold 36px system-ui";ctx.textAlign="center";ctx.fillText("역사 괴물 보스",450,65);ctx.fillStyle="#fff";ctx.font="bold 20px system-ui";ctx.fillText("용사들의 힘을 모아 물리치자!",450,100);
+ctx.fillStyle="#211b4e";ctx.beginPath();ctx.arc(450,240,105,0,7);ctx.fill();ctx.fillStyle="#ff627d";ctx.beginPath();ctx.arc(415,220,17,0,7);ctx.arc(485,220,17,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(400,275,100,18);ctx.fillStyle="#ed5d74";ctx.fillRect(405,279,90,10);
+ctx.fillStyle="#fff";ctx.fillRect(250,395,400,22);ctx.fillStyle="#ffdf52";ctx.fillRect(250,395,400*(bossHp/100),22);ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.strokeRect(250,395,400,22);ctx.fillStyle="#fff";ctx.font="bold 18px system-ui";ctx.fillText("보스 체력",450,385);
+for(let i=0;i<Math.min(crowd,18);i++){let x=90+(i%9)*90,y=300+Math.floor(i/9)*60;drawHero(x,y,.8,["#ff5b9b","#46b9ff","#ffc94b"][i%3])}
+}
+function draw(t){if(state==="boss"||state==="win"||state==="lose"){drawBoss();return}drawBackground(t);if(state==="run"&&round<10)drawGatePair();drawCrowd();let hx=450+lane*170;drawHero(hx,360,1.25,"#ff5b9b");if(flash>0){ctx.fillStyle="#fff";ctx.globalAlpha=flash/20;ctx.fillRect(0,0,900,480);ctx.globalAlpha=1;flash--}}
+function resolveGate(){let q=questions[round],correct=(lane===-1?0:1)===q.correct;if(correct){crowd+=5;score+=100;showToast("정답! 용사 +5명 🎉")}else{crowd=Math.max(1,crowd-2);showToast("아쉬워! 용사 2명이 길을 잃었어 😅")}round++;lane=0;gateT=0;updateHud();setQuestion();if(round===10){state="boss";bossHp=100;attackT=0;}}
+function showToast(msg){$("qtext").textContent=msg;flash=12}
+function loop(now){if(state!=="run")return;let dt=Math.min((now-last)/1000,.05);last=now;gateT+=dt;if(gateT>=gateDuration)resolveGate();draw(now);if(state==="run")requestAnimationFrame(loop);else{draw(now);if(state==="boss")bossLoop(now)}}
+function bossLoop(now){if(state!=="boss")return;attackT+=.05;let damage=Math.max(1,crowd*.55);bossHp-=damage;if(bossHp<=0){bossHp=0;state="win";showEnd(true)}else if(attackT>9){state="lose";showEnd(false)}draw(now);if(state==="boss")setTimeout(()=>bossLoop(now+16),50)}
+function showEnd(win){$("overlay").style.display="grid";$("panelTitle").textContent=win?"🏆 승리! 역사 보스 격파!":"💪 아깝다! 다시 도전!";
+$("panelText").innerHTML=win?"모은 용사 "+crowd+"명이 힘을 합쳐 보스를 물리쳤어요!<br>역사 퀴즈 10문제 완주 성공!":"용사들이 조금 더 필요했어요.<br>역사 퀴즈를 다시 풀고 용사를 더 모아 보세요!";
+$("mainBtn").textContent="다시 도전!";}
+function paintIdle(){drawBackground(0);drawCrowd();drawHero(450,360,1.25);ctx.fillStyle="#fff";ctx.font="bold 30px system-ui";ctx.textAlign="center";ctx.fillText("←   문을 선택해 달려요!   →",450,75)}
+paintIdle();
+</script>
+</body>
+</html>
